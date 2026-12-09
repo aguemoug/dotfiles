@@ -20,6 +20,16 @@ hl.gesture({
 	direction = "pinch",
 	action = "fullscreen",
 })
+-- SUPER + two-finger pinch zooms the cursor. libinput only reports swipe gestures
+-- with 3+ fingers (two-finger movement is scroll), so pinch is the one two-finger
+-- gesture available here. Requiring SUPER leaves a plain two-finger pinch alone so
+-- apps keep their own pinch-to-zoom.
+hl.gesture({
+	fingers = 2,
+	direction = "pinch",
+	mods = "SUPER",
+	action = "cursor_zoom",
+})
 hl.gesture({
 	fingers = 4,
 	direction = "horizontal",
