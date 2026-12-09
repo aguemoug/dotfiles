@@ -76,7 +76,9 @@ hl.config({
 		-- Gaps and border
 		gaps_in = 4,
 		gaps_out = 5,
-		gaps_workspaces = 50,
+		-- Only renders during the workspace-switch animation, so inert while
+		-- animations.enabled is false. Uncomment if you turn animations back on.
+		-- gaps_workspaces = 50,
 
 		border_size = 1,
 
@@ -168,7 +170,8 @@ hl.config({
 		animate_manual_resizes = false,
 		animate_mouse_windowdragging = false,
 		enable_swallow = false,
-		swallow_regex = "(foot|kitty|alacritty|Alacritty)",
+		-- Only consulted when enable_swallow is true.
+		-- swallow_regex = "(foot|kitty|alacritty|Alacritty)",
 		on_focus_under_fullscreen = 2,
 		allow_session_lock_restore = true,
 		session_lock_xray = false,
@@ -189,6 +192,8 @@ hl.config({
 	},
 
 	xwayland = {
+		-- No-op while every monitor rule here uses scale = 1; it only bites once
+		-- something runs fractionally scaled. Kept as insurance, costs nothing.
 		force_zero_scaling = true,
 	},
 })
@@ -415,6 +420,28 @@ end
 ---- WINDOW RULES  ------
 -------------------------
 -- Verify class names with `hyprctl clients`
+
+-- Both of the following ship in /usr/share/hypr/hyprland.lua and upstream
+-- recommends them for everyone. Named so they can be toggled via :set_enabled().
+hl.window_rule({
+	name = "suppress-maximize-events",
+	match = { class = ".*" },
+	suppress_event = "maximize",
+})
+hl.window_rule({
+	-- Fixes drag-and-drop in XWayland apps.
+	name = "fix-xwayland-drags",
+	match = {
+		class = "^$",
+		title = "^$",
+		xwayland = true,
+		float = true,
+		fullscreen = false,
+		pin = false,
+	},
+	no_focus = true,
+})
+
 hl.window_rule({ match = { class = "^(pavucontrol)$" }, float = true })
 hl.window_rule({ match = { class = "^(blueman-manager)$" }, float = true })
 hl.window_rule({ match = { class = "^(nm-connection-editor)$" }, float = true })
