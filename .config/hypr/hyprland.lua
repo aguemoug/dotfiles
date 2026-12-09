@@ -59,7 +59,7 @@ local ai = browser .. " --new-window https://chat.openai.com"
 local reload_waybar = "pkill waybar; waybar &"
 local mainMod = "SUPER"
 
-hl.bind(mainMod .. " + F8", toggleMirror)
+hl.bind(mainMod .. " + F8", toggleMirror, { description = "Monitor: Toggle external mirroring" })
 ------------------------
 ---- CONFIG ------------
 ------------------------
@@ -255,17 +255,17 @@ end)
 ------------------------
 ---- KEYBINDS ----------
 ------------------------
-hl.bind("SUPER + Return", hl.dsp.exec_cmd(terminal))
-hl.bind("SUPER + B", hl.dsp.exec_cmd(browser))
-hl.bind("SUPER + A", hl.dsp.exec_cmd(ai))
-hl.bind("SUPER + E", hl.dsp.exec_cmd(fileManager))
-hl.bind("SUPER + R", hl.dsp.exec_cmd(reload_waybar))
-hl.bind("SUPER + O", hl.dsp.exec_cmd("obsidian"))
+hl.bind("SUPER + Return", hl.dsp.exec_cmd(terminal), { description = "Launch: Terminal" })
+hl.bind("SUPER + B", hl.dsp.exec_cmd(browser), { description = "Launch: Browser" })
+hl.bind("SUPER + A", hl.dsp.exec_cmd(ai), { description = "Launch: AI chat" })
+hl.bind("SUPER + E", hl.dsp.exec_cmd(fileManager), { description = "Launch: File manager" })
+hl.bind("SUPER + R", hl.dsp.exec_cmd(reload_waybar), { description = "Waybar: Restart" })
+hl.bind("SUPER + O", hl.dsp.exec_cmd("obsidian"), { description = "Launch: Obsidian" })
 
-hl.bind("SUPER + space", hl.dsp.exec_cmd(menu))
-hl.bind("SUPER + CTRL + Q", hl.dsp.exec_cmd("wlogout"))
-hl.bind("SUPER + T", hl.dsp.window.float({ action = "toggle" }))
-hl.bind("SUPER + F", hl.dsp.window.fullscreen({ mode = 0 })) -- fullscreen
+hl.bind("SUPER + space", hl.dsp.exec_cmd(menu), { description = "Launch: App menu" })
+hl.bind("SUPER + CTRL + Q", hl.dsp.exec_cmd("wlogout"), { description = "Session: Logout menu" })
+hl.bind("SUPER + T", hl.dsp.window.float({ action = "toggle" }), { description = "Window: Toggle floating" })
+hl.bind("SUPER + F", hl.dsp.window.fullscreen({ mode = 0 }), { description = "Window: Fullscreen" })
 
 local function zoomfunction(value)
 	local zoomvalue = hl.get_config("cursor:zoom_factor")
@@ -289,19 +289,19 @@ end, { repeating = true, description = "Screen: Zoom in" })
 -- key names: code 82 is KP_Subtract, code 86 is KP_Add.
 hl.bind("SUPER + KP_Subtract", function()
 	zoomfunction(-0.3)
-end, { repeating = true })
+end, { repeating = true, description = "Screen: Zoom out (keypad)" })
 hl.bind("SUPER + KP_Add", function()
 	zoomfunction(0.3)
-end, { repeating = true })
+end, { repeating = true, description = "Screen: Zoom in (keypad)" })
 -- Cursor zoom in/out (SUPER + scroll)
 hl.bind("SUPER + mouse_down", function()
 	zoomfunction(0.3)
-end)
+end, { description = "Screen: Zoom in (scroll)" })
 hl.bind("SUPER + mouse_up", function()
 	zoomfunction(-0.3)
-end)
+end, { description = "Screen: Zoom out (scroll)" })
 
-hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
+hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"), { description = "Session: Lock" })
 
 -- Laptop multimedia and brightness keys. `locked = true` keeps them working while
 -- hyprlock is up.
@@ -314,7 +314,7 @@ hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true, description = "Screen: Brightness down" })
 
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Media: Play/pause" })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Media: Play/pause" })
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Media: Next" })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true, description = "Media: Previous" })
 
@@ -373,7 +373,7 @@ hl.bind(
 )
 
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Window: Move" })
-hl.bind("SUPER + mouse:274", hl.dsp.window.drag(), { mouse = true })
+hl.bind("SUPER + mouse:274", hl.dsp.window.drag(), { mouse = true, description = "Window: Move (middle-drag)" })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Window: Resize" })
 
 -- Focus with arrow keys
@@ -390,7 +390,11 @@ end
 -- Focus left/right with brackets
 local brackets = { "BracketLeft", "BracketRight" }
 for i = 1, 2 do
-	hl.bind("SUPER + " .. brackets[i], hl.dsp.focus({ direction = dirs[i] }))
+	hl.bind(
+		"SUPER + " .. brackets[i],
+		hl.dsp.focus({ direction = dirs[i] }),
+		{ description = "Window: Focus " .. (i == 1 and "Left" or "Right") .. " (bracket)" }
+	)
 end
 
 -- Move windows with arrow keys
@@ -404,7 +408,7 @@ end
 
 hl.bind("ALT + F4", function()
 	hl.exec_cmd('notify-send "Wrong close keybind" "Super+Q to close. Use Alt+F4 for Windows VMs" -a Hyprland')
-end, { non_consuming = true })
+end, { non_consuming = true, description = "Window: Close reminder (use SUPER+Q)" })
 hl.bind("SUPER + Q", hl.dsp.window.close(), { description = "Window: Close" })
 hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("hyprctl kill"), { description = "Window: Forcefully zap a window" })
 
@@ -424,15 +428,28 @@ local numpadkey = {
 for i = 1, 10 do
 	local key = i % 10 -- 10 maps to key 0
 	local npkey = numpadkey[i]
-	hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
-	hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
-	hl.bind(mainMod .. " + " .. npkey, hl.dsp.focus({ workspace = i }))
-	hl.bind(mainMod .. " + SHIFT + " .. npkey, hl.dsp.window.move({ workspace = i }))
+	local n = tostring(i)
+	hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }), {
+		description = "Workspace: Switch to " .. n,
+	})
+	hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }), {
+		description = "Window: Move to workspace " .. n,
+	})
+	hl.bind(mainMod .. " + " .. npkey, hl.dsp.focus({ workspace = i }), {
+		description = "Workspace: Switch to " .. n .. " (keypad)",
+	})
+	hl.bind(mainMod .. " + SHIFT + " .. npkey, hl.dsp.window.move({ workspace = i }), {
+		description = "Window: Move to workspace " .. n .. " (keypad)",
+	})
 end
 
-hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("scratch"))
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:scratch" }))
-hl.bind(mainMod .. " + TAB", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("scratch"), { description = "Scratchpad: Toggle" })
+hl.bind(
+	mainMod .. " + SHIFT + S",
+	hl.dsp.window.move({ workspace = "special:scratch" }),
+	{ description = "Window: Move to scratchpad" }
+)
+hl.bind(mainMod .. " + TAB", hl.dsp.focus({ workspace = "e+1" }), { description = "Workspace: Next" })
 
 --------------------------------------
 ---- WORKSPACE -> MONITOR MAPPING ----
