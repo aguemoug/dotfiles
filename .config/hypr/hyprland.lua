@@ -200,6 +200,24 @@ hl.config({
 		zoom_rigid = false,
 		zoom_disable_aa = true,
 		hotspot_padding = 1,
+		-- Hide the pointer when it is idle or while typing.
+		inactive_timeout = 5,
+		hide_on_key_press = true,
+	},
+
+	ecosystem = {
+		-- Suppress the post-update news and donation popups.
+		no_update_news = true,
+		no_donation_nag = true,
+		-- NOTE: deliberately leaving enforce_permissions off. Turning it on
+		-- requires hl.permission() entries for grim, or the screenshot binds
+		-- below stop working.
+	},
+
+	render = {
+		-- Lets a fullscreen surface go straight to the display, skipping
+		-- composition: helps fullscreen video and games on this iGPU.
+		direct_scanout = true,
 	},
 
 	xwayland = {
@@ -208,6 +226,16 @@ hl.config({
 		force_zero_scaling = true,
 	},
 })
+
+------------------------
+---- ENVIRONMENT -------
+------------------------
+-- Only the sizes: cursor:sync_gsettings_theme is already true, so Hyprland
+-- picks the theme up from gsettings on its own. These exist for XWayland
+-- clients, which read the env vars instead. 24 matches
+-- org.gnome.desktop.interface cursor-size.
+hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_SIZE", "24")
 
 ------------------------
 ---- AUTOSTART ---------
