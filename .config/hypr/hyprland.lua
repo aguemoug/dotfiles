@@ -12,22 +12,40 @@ local host = hostname()
 local ok, cfg = pcall(require, "host-" .. host)
 if not ok then
 	hl.notification.create({ text = "No host config for " .. host .. ": " .. tostring(cfg), timeout = 5000 })
+	-- On failure `cfg` is the error string, and indexing it yields nil rather than
+	-- raising, so fall back explicitly instead of configuring a nil monitor.
+	cfg = {}
 end
-local INTERNAL = cfg.INTERNAL
+local INTERNAL = cfg.INTERNAL or ""
 local EXTERNAL = cfg.EXTERNAL or ""
 local mirrored = false
 
-local function toggleMirror()
-	if mirrored then
-		hl.monitor({ output = EXTERNAL, mode = "preferred", position = "auto-right", scale = 1, mirror = "" })
-	else
-		hl.monitor({ output = EXTERNAL, mode = "preferred", position = "auto", scale = 1, mirror = INTERNAL })
+-- EXTERNAL == "" is Hyprland's catch-all rule: it matches every monitor that has
+-- no rule of its own, which is exactly what we want for "whatever gets plugged in".
+local function applyMirror()
+	if INTERNAL == "" then
+		return
 	end
-	mirrored = not mirrored
+	if mirrored then
+		hl.monitor({ output = EXTERNAL, mode = "preferred", position = "auto", scale = 1, mirror = INTERNAL })
+	else
+		hl.monitor({ output = EXTERNAL, mode = "preferred", position = "auto-right", scale = 1, mirror = "" })
+	end
 end
 
-hl.monitor({ output = INTERNAL, mode = "1920x1080@60", position = "0x0", scale = 1 })
-toggleMirror()
+local function toggleMirror()
+	mirrored = not mirrored
+	applyMirror()
+end
+
+if INTERNAL == "" then
+	-- No host config: let Hyprland autodetect rather than forcing a mode.
+	hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+else
+	hl.monitor({ output = INTERNAL, mode = "1920x1080@60", position = "0x0", scale = 1 })
+end
+-- Boot extended, not mirrored; SUPER+F8 switches to mirroring.
+applyMirror()
 ---arrows
 ---
 ------------------------
@@ -219,11 +237,12 @@ hl.bind("SUPER + Equal", function()
 	zoomfunction(0.3)
 end, { repeating = true, description = "Screen: Zoom in" })
 
--- Zoom with keypad
-hl.bind("SUPER + code:82", function()
+-- Zoom with keypad. `code:N` is not parsed inside a combined bind string, so use
+-- key names: code 82 is KP_Subtract, code 86 is KP_Add.
+hl.bind("SUPER + KP_Subtract", function()
 	zoomfunction(-0.3)
 end, { repeating = true })
-hl.bind("SUPER + code:86", function()
+hl.bind("SUPER + KP_Add", function()
 	zoomfunction(0.3)
 end, { repeating = true })
 -- Cursor zoom in/out (SUPER + scroll)
@@ -235,6 +254,21 @@ hl.bind("SUPER + mouse_up", function()
 end)
 
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
+
+-- Laptop multimedia and brightness keys. `locked = true` keeps them working while
+-- hyprlock is up.
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true, description = "Audio: Volume up" })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true, description = "Audio: Volume down" })
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true, description = "Audio: Mute" })
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true, description = "Audio: Mic mute" })
+
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true, description = "Screen: Brightness up" })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true, description = "Screen: Brightness down" })
+
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Media: Play/pause" })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Media: Next" })
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true, description = "Media: Previous" })
 
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Window: Move" })
 hl.bind("SUPER + mouse:274", hl.dsp.window.drag(), { mouse = true })
@@ -301,20 +335,22 @@ hl.bind(mainMod .. " + TAB", hl.dsp.focus({ workspace = "e+1" }))
 --------------------------------------
 ---- WORKSPACE -> MONITOR MAPPING ----
 --------------------------------------
-for i = 1, 5 do
-	hl.workspace_rule({
-		workspace = tostring(i),
-		monitor = "DP-2",
-		default = i == 1,
-	})
-end
+-- Workspaces 1-5 land on the primary monitor, 6-10 on the secondary. A workspace
+-- rule matches on a monitor *name*, so the catch-all "" is no use here: when the
+-- host declares no EXTERNAL, everything goes to the primary.
+local wsPrimary = INTERNAL
+local wsSecondary = (EXTERNAL ~= "" and EXTERNAL) or INTERNAL
+local twoMonitors = wsSecondary ~= wsPrimary
 
-for i = 6, 10 do
-	hl.workspace_rule({
-		workspace = tostring(i),
-		monitor = "DP-1",
-		default = i == 6,
-	})
+if wsPrimary ~= "" then
+	for i = 1, 10 do
+		hl.workspace_rule({
+			workspace = tostring(i),
+			monitor = (i <= 5) and wsPrimary or wsSecondary,
+			-- Only one default per monitor.
+			default = (i == 1) or (i == 6 and twoMonitors),
+		})
+	end
 end
 
 -------------------------
