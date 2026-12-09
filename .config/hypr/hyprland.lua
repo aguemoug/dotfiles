@@ -107,7 +107,18 @@ hl.config({
 			enabled = true,
 			xray = true,
 			special = false,
+			-- Caches blur for static surfaces, so idle cost is ~0 and what remains
+			-- is paid during drags, resizes and video.
 			new_optimizations = true,
+			-- 10/3 is deliberate, not untuned. Dual-kawase halves resolution each
+			-- pass, so pass 1 dominates and the 3rd only touches ~1/16 of the
+			-- pixels: dropping a pass saves far less than it looks like it should.
+			-- size is nearly free (sample offset, not pixel count). Effective
+			-- radius ~= size * 2^passes, so a lighter preset costs little and
+			-- visibly flattens the frost. Tried 14/2 and preferred this.
+			-- To A/B live (hyprctl keyword does NOT work with a lua config):
+			--   hyprctl eval 'hl.config({ decoration = { blur = { passes = 2 } } })'
+			-- hyprctl reload discards any such experiment.
 			size = 10,
 			passes = 3,
 			brightness = 1,
