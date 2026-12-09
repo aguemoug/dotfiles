@@ -201,6 +201,10 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("waybar")
 	hl.exec_cmd("hyprpaper")
 	hl.exec_cmd("hypridle")
+	-- Clipboard history daemon. cliphist only records what this watcher feeds it,
+	-- so without this the SUPER+V picker below would always come up empty.
+	hl.exec_cmd("wl-paste --type text --watch cliphist store")
+	hl.exec_cmd("wl-paste --type image --watch cliphist store")
 	hl.exec_cmd(terminal)
 end)
 
@@ -269,6 +273,60 @@ hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tru
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Media: Next" })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true, description = "Media: Previous" })
+
+------------------------
+---- CLIPBOARD ---------
+------------------------
+hl.bind(
+	"SUPER + V",
+	hl.dsp.exec_cmd([[cliphist list | rofi -dmenu -p "Clipboard" | cliphist decode | wl-copy]]),
+	{ description = "Clipboard: History" }
+)
+hl.bind(
+	"SUPER + SHIFT + V",
+	hl.dsp.exec_cmd(
+		[[cliphist list | rofi -dmenu -p "Delete" | cliphist delete && notify-send "Clipboard" "Entry deleted" -a Hyprland]]
+	),
+	{ description = "Clipboard: Delete an entry" }
+)
+
+------------------------
+---- SCREENSHOTS -------
+------------------------
+-- `slurp || exit 0` so cancelling the region selection with ESC is silent instead
+-- of handing grim an empty geometry.
+local shotDir = '"$HOME/Pictures/Screenshots"'
+local shotFile = '"$HOME/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png"'
+
+hl.bind(
+	"SUPER + P",
+	hl.dsp.exec_cmd(
+		[[g=$(slurp) || exit 0; grim -g "$g" - | wl-copy && notify-send "Screenshot" "Region copied to clipboard" -a Hyprland]]
+	),
+	{ description = "Screenshot: Region to clipboard" }
+)
+hl.bind(
+	"SUPER + SHIFT + P",
+	hl.dsp.exec_cmd(
+		"mkdir -p "
+			.. shotDir
+			.. [[; g=$(slurp) || exit 0; f=]]
+			.. shotFile
+			.. [[; grim -g "$g" "$f" && wl-copy < "$f" && notify-send "Screenshot" "Saved $f" -a Hyprland]]
+	),
+	{ description = "Screenshot: Region to file" }
+)
+hl.bind(
+	"Print",
+	hl.dsp.exec_cmd(
+		"mkdir -p "
+			.. shotDir
+			.. [[; f=]]
+			.. shotFile
+			.. [[; grim "$f" && wl-copy < "$f" && notify-send "Screenshot" "Saved $f" -a Hyprland]]
+	),
+	{ description = "Screenshot: Whole screen to file" }
+)
 
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Window: Move" })
 hl.bind("SUPER + mouse:274", hl.dsp.window.drag(), { mouse = true })
